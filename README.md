@@ -21,14 +21,15 @@ With SQAC:     "Team Atlas maintains the payments service."  (correct, from your
 
 That gap is the entire product: a frozen, never-trained model answered private questions correctly because we handed it a 2.5 KB memory file. Also, unlike your model's training data, you can actually update it.
 
-## What's new in 1.4.0
+## What's new in 1.5.0
 
-**SQAC attention, canonical mem_id, and retrieval guarantees** — the memory OS upgrade:
+**Agentic enablement — automation hooks, an official guide, and skills:**
 
-- **Canonical `mem_id` on every entry (O(1) `mem_get`)** — stable ULID (`sqac/memid.py`) stored in entry `meta`; store-level id index; `mem_get` on MCP/CLI/`GET /entries/{mem_id}`; every search/recall hit carries `mem_id`. Backward compatible: no format bump, old cartridges backfill on load, new cartridges parse in old readers.
-- **Attention block** — compact `[SQAC attention | turn N]` with Current + Pending tasks, injected every 5 turns (`SQAC_ATTENTION_TURNS`) on middleware, MCP, and HTTP; always available via `GET /attention`. Finished tasks graduate to `kind=fact` memories (mem_id preserved).
-- **Per-project task state** — `kind=task` cartridge, excluded from search: `task_add` / `task_done` / `task_list` (MCP). `task_done` rejects cross-project ids; the attention block and `task_list` filter by the active project.
-- **Spec-compliance follow-ups (1.4.1, unreleased)** — S5 upsert tombstoning (old `mem_id` = honest miss), persisted checkpoint turn marker (`recent()` fallback only shows post-checkpoint turns), server continuity lifecycle, and the 150-token budget now honestly enforced (100-char line cap).
+- **Automation hooks (`sqac inject` / `observe` / `auto`)** — make memory injection & capture schedulable so context stays grounded as time passes (no agent required). `sqac inject` prints the memory block (bootstrap + attention) to hydrate any session; `sqac observe` records a turn; `sqac auto` runs a background checkpoint loop (`--interval`, `--observe-file`, `--max-checkpoints`). Wire it via `sqac mcp setup` (now with an automation snippet + `opencode-genos` alias) or an OS scheduled task. → [docs/AUTOMATION.md](docs/AUTOMATION.md)
+- **[SQAC.md](SQAC.md) — the official agentic guide** — the single source of truth for how an agent should use SQAC: the memory protocol (bootstrap → narrow search → `mem_get` → deliberate writes → task state → structured checkpoint → explicit correction), the tool/command reference, the confidence gate, and the do/don't rules.
+- **Official skills ([`skills/`](skills/))** — loadable by opencode, opencode-genos, Claude Code, …: [`sqac-memory`](skills/sqac-memory/SKILL.md) (core loop), [`sqac-checkpoint`](skills/sqac-checkpoint/SKILL.md) (task boundaries + corrections), [`sqac-automation`](skills/sqac-automation/SKILL.md) (stop drift).
+
+Earlier in 1.4.x — **attention, canonical `mem_id`, and retrieval guarantees**: stable ULID `mem_id` on every entry with O(1) `mem_get`; the `[SQAC attention | turn N]` block (Current + Pending tasks, mem_ids, 150-token budget); per-project task state (`task_add`/`task_done`/`task_list`, graduating to facts with mem_id preserved).
 
 ## Install
 
