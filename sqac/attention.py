@@ -39,7 +39,10 @@ def render_block(turn: int,
             content = (content or "").strip().replace("\n", " ")
             if len(content) > MAX_LINE_CHARS:
                 content = content[: MAX_LINE_CHARS - 1].rstrip() + "…"
-            lines.append(f"- {content} (mem_id {mem_id})")
+            if mem_id:
+                lines.append(f"- {content} (mem_id {mem_id})")
+            else:
+                lines.append(f"- {content}")
         if len(items) > cap:
             lines.append(f"- +{len(items) - cap} more")
 

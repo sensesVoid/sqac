@@ -298,6 +298,8 @@ class CartridgeRack:
         # Name of the cartridge last written via write()/write_routed()
         # (after shard splitting). Lets callers persist only what changed.
         self.last_written: Optional[str] = None
+        # mem_id of the entry written by the most recent write()/write_routed().
+        self.last_written_mem_id: str = ""
         if self.directory is not None and auto_load:
             self._auto_load_directory()
 
@@ -524,8 +526,10 @@ class CartridgeRack:
         active = self._maybe_split(name, kind)
         if active != name:
             name = active
-        self._require(name).add(content, key=key, meta=meta, source=source, kind=kind)
+        store = self._require(name)
+        store.add(content, key=key, meta=meta, source=source, kind=kind)
         self.last_written = name
+        self.last_written_mem_id = getattr(store, "last_mem_id", "")
         return self
 
     def add_with_mem_id(
@@ -593,6 +597,20 @@ class CartridgeRack:
             if store is None:
                 continue
             e = store.get(mem_id)
+            if e is not None:
+                return name, e
+        return None
+
+    def get_by_key(self, key: str, cartridges: Optional[list[str]] = None):
+        """Return (cartridge_name, entry_dict) for a stable key, or None.
+
+        Convenience for resolving a key when the mem_id is unknown.
+        """
+        for name in self._collect_search_targets(cartridges):
+            store = self._stores.get(name)
+            if store is None:
+                continue
+            e = store.get_by_key(key)
             if e is not None:
                 return name, e
         return None

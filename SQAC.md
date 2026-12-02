@@ -44,8 +44,9 @@ Follow this every session. It is the antidote to memory drift.
    you in the loop even after a CLI switch. Call it **once** per session.
 2. **Narrow search** — `mem_search` / `sqac search` for the *specific* topic.
    Don't dump whole cartridges into context; search narrowly.
-3. **Exact fetch** — every hit carries a `mem_id`. Fetch the full entry with
-   `mem_get(mem_id)` / `sqac get <mem_id>` (O(1)) — never re-search for
+3. **Exact fetch** — every hit carries a `mem_id` (and a short `snippet`).
+   Fetch the full entry with `mem_get(mem_id)` / `sqac get <mem_id>` (O(1)) —
+   `mem_get` also accepts the stable `key` as a fallback. Never re-search for
    something you just found.
 4. **Deliberate writes** — `mem_write(key=..., content=...)` / `sqac teach
    "..." --key k`. Use an explicit, stable key. The response gives you the
@@ -68,8 +69,8 @@ Follow this every session. It is the antidote to memory drift.
 | Tool | Purpose |
 |---|---|
 | `mem_bootstrap` | Load working context at session start (once) |
-| `mem_search` / `mem_recall` / `mem_recall_detailed` | Fuzzy/semantic recall (detailed = with scores/tiers) |
-| `mem_get(mem_id)` | O(1) exact fetch by `mem_id` |
+| `mem_search` / `mem_recall` / `mem_recall_detailed` | Fuzzy/semantic recall — compact by default (confidence + `mem_id` + `snippet`); `compact=false` for full bodies |
+| `mem_get(mem_id)` | O(1) exact fetch by `mem_id` (or stable `key`) |
 | `mem_write(key, content)` | Store a fact/skill/doc with a stable key |
 | `mem_observe(role, text)` | Record a live turn into session memory |
 | `mem_checkpoint(goal, summary)` | Persist a task-boundary handoff |
@@ -115,6 +116,10 @@ Every entry is reachable three ways:
 Below the confidence threshold SQAC returns **"not in memory"** rather than a
 confident guess. Treat that as a real answer: it means *write the fact* (step 4)
 or *say you don't know* — never fabricate.
+
+`mem_search` is **compact by default**: each hit is metadata + `mem_id` + a short
+`snippet`, not the full body — cheap to scan, then `mem_get(mem_id)` for the one
+you need. Pass `compact=false` when you actually want full bodies.
 
 ---
 

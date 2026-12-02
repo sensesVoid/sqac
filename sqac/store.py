@@ -243,6 +243,7 @@ class SqacStore:
         # Single per-store monotonic ULID generator; seeded on load() so new
         # ids always sort after every existing one (future-dated backups too).
         self._memid_gen = MonotonicMemId()
+        self.last_mem_id: str = ""  # mem_id of the most recent add()
         self._rebuild_id_index()
     def _invalidate_cache(self) -> None:
         """Increment write version to invalidate stale cache entries.
@@ -399,6 +400,7 @@ class SqacStore:
             self._sem_ckeys.append(self._sem_encoder.encode_bits(content))
         self._exact[norm] = idx
         self._id_index[meta["mem_id"]] = idx
+        self.last_mem_id = meta["mem_id"]
         return idx
 
     def delete(self, idx: int) -> bool:
@@ -507,6 +509,23 @@ class SqacStore:
             if idx is None:
                 return None
         if not (0 <= idx < len(self._entries)):
+            return None
+        e = self._entries[idx]
+        if e.get("deleted"):
+            return None
+        return e
+
+    def get_by_key(self, key: Optional[str]) -> Optional[dict[str, Any]]:
+        """O(1) lookup of a live entry by its (normalized) key, or None.
+
+        Convenience for callers that have a stable key but not the mem_id
+        (e.g. ``mem_get`` accepting either). Tombstoned entries are filtered.
+        """
+        if key is None:
+            return None
+        norm = self._norm(sanitize_key(key))
+        idx = self._exact.get(norm)
+        if idx is None or not (0 <= idx < len(self._entries)):
             return None
         e = self._entries[idx]
         if e.get("deleted"):

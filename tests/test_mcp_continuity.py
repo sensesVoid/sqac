@@ -126,7 +126,7 @@ class McpServerContinuityTest(unittest.TestCase):
             async with Client(p2) as c2:
                 r = await c2.call_tool("mem_search", {"query": "where is the deploy key"})
                 hits = json.loads(_text(r))["hits"]
-                self.assertTrue(any("vault" in h["content"] for h in hits),
+                self.assertTrue(any("vault" in (h.get("content") or h.get("snippet", "")) for h in hits),
                                 "second server must see the first server's write")
 
         self._run(scenario())
