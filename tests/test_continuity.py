@@ -88,6 +88,12 @@ class McpSetupTest(unittest.TestCase):
         self.assertIn('"command": "sqac-mcp --dir /shared/mem"', s)
         self.assertIn('"type": "local"', s)
 
+    def test_opencode_snippet_pins_legacy_protocol(self):
+        # the sqac stdio server is handshake-only; pin legacy so OpenCode
+        # (>=2.4) skips the 2026-07-28 server/discover probe (#47 follow-up)
+        s = mcp_setup.opencode("/shared/mem")
+        self.assertIn('"protocol": "legacy"', s)
+
     def test_claude_code_command(self):
         s = mcp_setup.claude_code("/shared/mem")
         self.assertIn("claude mcp add sqac --stdio", s)

@@ -55,7 +55,7 @@ Documentation = "https://sensesvoid.github.io/sqac/"
 Changelog = "https://github.com/sensesVoid/sqac/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-mcp = ["mcp>=2.0,<3"]
+mcp = ["mcp>=2.0,<2.2"]
 server = ["fastapi", "uvicorn"]
 compress = ["lz4"]
 semantic = ["transformers>=4.30", "torch"]
