@@ -45,6 +45,10 @@ def _opencode_json(dir: str) -> dict:
                 "type": "local",
                 "command": _cmd_sh(dir),
                 "enabled": True,
+                # The sqac stdio server is handshake-only (no server/discover);
+                # pin legacy so OpenCode (>=2.4) skips the 2026-07-28 probe and
+                # uses the initialize handshake the server actually serves.
+                "protocol": "legacy",
             }
         },
     }
