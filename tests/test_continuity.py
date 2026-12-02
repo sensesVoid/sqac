@@ -77,7 +77,7 @@ class HostDetectionTest(unittest.TestCase):
         self.assertEqual(detect_host("cursor"), "cursor")
 
     def test_known_or_unknown(self):
-        valid = {"opencode", "claude-code", "codex", "cursor", "zed", "cody",
+        valid = {"opencode", "opencode-genos", "claude-code", "codex", "cursor", "zed", "cody",
                  "gh-copilot", "cinnamon", "continue", "mcp-inspector", "unknown"}
         self.assertIn(detect_host(), valid)
 

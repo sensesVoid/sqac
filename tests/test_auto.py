@@ -28,13 +28,13 @@ def test_build_state_creates_default_cartridges(tmp_path):
 
 def test_inject_returns_bootstrap_and_attention(tmp_path):
     st = auto.build_state(tmp_path)
-    packet = auto.render_injection(st, project="demo")
+    packet = auto.render_injection(st, project="demo", host="opencode")
     assert packet["project"] == "demo"
     assert "summary" in packet
     assert "attention" in packet
     assert packet["attention"].startswith("[SQAC attention | turn")
-    # bootstrap records that this host engaged
-    assert st.continuity.record("demo").get("last_host") is not None
+    # bootstrap records that this (real) host engaged
+    assert st.continuity.record("demo").get("last_host") == "opencode"
 
 
 def test_inject_touch_false_does_not_record(tmp_path):

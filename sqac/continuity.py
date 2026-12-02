@@ -28,6 +28,7 @@ _AGE_CUTOFF = 60 * 60 * 24 * 30  # 30 days before a stale project is pruned
 # Fingerprints read from process ancestry / env to identify the calling CLI.
 # Order matters: first match wins (most specific first).
 _HOST_HINTS: list[tuple[str, tuple[str, ...]]] = [
+    ("opencode-genos", ("opencode-genos", "opencode_genos")),
     ("opencode", ("opencode",)),
     ("claude-code", ("claude-code", "claude_code", "claude", "claude-desktop")),
     ("codex", ("codex-cli", "codex")),
@@ -39,6 +40,9 @@ _HOST_HINTS: list[tuple[str, tuple[str, ...]]] = [
     ("continue", ("continue",)),
     ("mcp-inspector", ("mcp-inspector", "inspector")),
 ]
+
+# Values that mean "no real host" — never persist these over a known host.
+_FALSEY = {"", "0", "false", "no", "off", "unknown"}
 
 
 def _cmdline(pid: int) -> str:
@@ -57,6 +61,11 @@ def detect_host(override: Optional[str] = None) -> str:
     """
     if override:
         return override
+    # Generic manual override — the most reliable signal when no harness marker
+    # is present (e.g. a service host). Never a falsey placeholder.
+    generic = os.environ.get("SQAC_HOST", "").strip()
+    if generic and generic.lower() not in _FALSEY:
+        return generic
     for hint, needles in _HOST_HINTS:
         for key in (
             f"SQAC_HOST_{hint.upper().replace('-', '_')}",
@@ -154,9 +163,13 @@ class ContinuityStore:
         """Record that a host just engaged with a project (bootstrap/observe)."""
         rec = self._record(project)
         rec["last_activity"] = _now()
-        if host:
+        # Never persist a falsey placeholder ("unknown"/""/"0"/...) over a known
+        # host — detect_host() returns "unknown" when nothing matches, and that
+        # must not clobber a real host set by an earlier `host=` override. This
+        # mirrors how `model=None` is skipped, so host= now persists like model=.
+        if host and str(host).strip().lower() not in _FALSEY:
             rec["last_host"] = host
-        if model:
+        if model and str(model).strip().lower() not in _FALSEY:
             rec["last_model"] = model
         if goal is not None:
             rec["goal"] = goal
