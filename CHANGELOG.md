@@ -3,8 +3,8 @@
 ## [1.5.4] — 2026-12-03
 
 ### Fixed (OpenCode MCP protocol negotiation)
-- **Pin `mcp` to `>=2.0,<2.2`** (`pyproject.toml`): mcp 2.2/2.3's `server/discover` always advertises `supportedVersions: ["2026-07-28"]` (modern-only). OpenCode ≥2.4 sends a `server/discover` probe in `auto` mode, races on that reply, then refuses to fall back to the `initialize` handshake — surfacing as *"connection is serving the 2026-07-28 protocol; the initialize handshake is not accepted."* mcp ≤2.1 has no `server/discover` (returns `-32601`), so OpenCode falls back to legacy cleanly (like other stdio servers). Verified: sqac 1.5.3 on mcp 2.1.1 negotiates `initialize` → `2025-11-25` and lists all tools.
-- **`sqac mcp setup` pins `"protocol": "legacy"` in the OpenCode snippet** (`sqac/mcp_setup.py`): belt-and-suspenders so generated `opencode.json` uses the classic handshake even if a newer mcp is present. (Existing configs: add `"protocol": "legacy"` to the sqac server entry, or downgrade to `mcp<2.2`.)
+- **Adaptive `server/discover` override** (`sqac_mcp.py`): mcp ≥2.2 answers `server/discover` with modern-only `supportedVersions: ["2026-07-28"]`. OpenCode ≥2.4's `auto` probe races on that reply and refuses to fall back to the `initialize` handshake — surfacing as *"connection is serving the 2026-07-28 protocol; the initialize handshake is not accepted."* sqac now overrides the discover handler (via the documented `add_request_handler` extension point) to advertise the **handshake** revisions instead, so OpenCode uses the classic `initialize` flow while **mcp stays unpinned** (`>=2.0,<3`) — newer mcp keeps working. Feature-detected/best-effort: a no-op on mcp ≤2.1 (no `server/discover`).
+- **`sqac mcp setup` pins `"protocol": "legacy"` in the OpenCode snippet** (`sqac/mcp_setup.py`): belt-and-suspenders so generated `opencode.json` uses the classic handshake even against a server that still advertises modern. (Existing configs: add `"protocol": "legacy"` to the sqac server entry.)
 
 ## [1.5.3] — 2026-12-03
 
