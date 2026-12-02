@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import secrets
 import time
 from pathlib import Path
@@ -73,6 +74,27 @@ SINGLETON_SECTIONS = {"identity", "instruction", "preference"}
 LIST_SECTIONS = {"goal", "decision", "note"}
 ALL_SECTIONS = SINGLETON_SECTIONS | LIST_SECTIONS
 DEFAULT_BUDGET = 4000
+
+
+def _agent_dir() -> Path:
+    """Resolve the agents directory.
+
+    Honors ``SQAC_MEM_DIR`` (set by ``sqac_mcp --dir`` / the server) so the
+    ``agent_*`` tools read ``<dir>/agents`` on the SAME store as the memory
+    cartridges. Falls back to the module default when unset.
+    """
+    base = os.environ.get("SQAC_MEM_DIR")
+    if base and str(base).strip():
+        return Path(base).expanduser() / "agents"
+    return AGENT_DIR
+
+
+def _active_agent_path() -> Path:
+    """Resolve the active-agent pointer, honoring ``SQAC_MEM_DIR`` (see above)."""
+    base = os.environ.get("SQAC_MEM_DIR")
+    if base and str(base).strip():
+        return Path(base).expanduser() / "agent_active"
+    return ACTIVE_AGENT_PATH
 
 
 def _now() -> str:
@@ -532,24 +554,27 @@ class AgentCartridge:
 # â”€â”€ module-level helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 def _agent_path(name: str) -> Path:
-    return AGENT_DIR / f"{name}.sqac"
+    return _agent_dir() / f"{name}.sqac"
 
 
 def list_agents() -> list[str]:
-    if not AGENT_DIR.exists():
+    d = _agent_dir()
+    if not d.exists():
         return []
-    return sorted(p.stem for p in AGENT_DIR.glob("*.sqac"))
+    return sorted(p.stem for p in d.glob("*.sqac"))
 
 
 def get_active_agent() -> Optional[str]:
-    if ACTIVE_AGENT_PATH.exists():
-        return ACTIVE_AGENT_PATH.read_text(encoding="utf-8").strip()
+    p = _active_agent_path()
+    if p.exists():
+        return p.read_text(encoding="utf-8").strip()
     return None
 
 
 def set_active_agent(name: str) -> None:
-    ACTIVE_AGENT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    ACTIVE_AGENT_PATH.write_text(name, encoding="utf-8")
+    p = _active_agent_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(name, encoding="utf-8")
 
 
 def load_agent(name: str, semantic: bool = False) -> AgentCartridge:
