@@ -134,12 +134,26 @@ def zed(dir: str) -> str:
     )
 
 
+def automation(dir: str) -> str:
+    return (
+        "### Automation hooks  (any OS scheduler or shell profile — no agent needed)\n"
+        "```bash\n"
+        f"sqac inject   --dir {shlex.quote(dir)}   # print the memory block (bootstrap + attention)\n"
+        f"sqac observe  --dir {shlex.quote(dir)}   # record a turn (reads stdin if no text)\n"
+        f"sqac auto     --dir {shlex.quote(dir)} --interval 60   # background: checkpoint every 60s\n"
+        "```\n"
+        "Schedule `sqac auto` via Task Scheduler / cron to fight memory drift, or call\n"
+        "`sqac inject` at session start to hydrate any harness. See docs/AUTOMATION.md.\n"
+    )
+
+
 def hook(dirs: list[str]) -> str:
     return "\n".join([f"> SQAC memory dir(s): {', '.join(map(str, dirs))}", _HOOK_LINE, ""])
 
 
 GENERATORS = {
     "opencode": opencode,
+    "opencode-genos": opencode,
     "claude-code": claude_code,
     "claude-desktop": claude_desktop,
     "codex": codex,
@@ -149,7 +163,7 @@ GENERATORS = {
 
 
 def all_snippets(dir: str) -> str:
-    return "\n".join(g(dir) for g in GENERATORS.values()) + "\n" + hook([dir])
+    return "\n".join(g(dir) for g in GENERATORS.values()) + "\n" + automation(dir) + "\n" + hook([dir])
 
 
 # ── install targets (best-effort, idempotent) ───────────────────────────────
@@ -215,7 +229,7 @@ def main(argv: list[str] | None = None) -> int:
 
     ap = argparse.ArgumentParser(prog="sqac mcp setup", description="SQAC MCP wiring snippets")
     ap.add_argument("--dir", default=DEFAULT_MEM_DIR, help=f"shared memory dir (default: {DEFAULT_MEM_DIR})")
-    ap.add_argument("--host", default="all", help="opencode, claude-code, claude-desktop, codex, cursor, zed (default: all)")
+    ap.add_argument("--host", default="all", help="opencode, opencode-genos, claude-code, claude-desktop, codex, cursor, zed (default: all)")
     ap.add_argument("--hook-project", default=None, help="path to a project to install the AGENTS.md hook into")
     args = ap.parse_args(argv)
 

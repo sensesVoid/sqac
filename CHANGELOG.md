@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.5.0] — 2026-12-02
+
+### Automation hooks (memory injection & capture)
+Fights time-based memory drift by making observe / checkpoint / inject scriptable and schedulable, independent of any agent harness. New `sqac/auto.py` (core-only — no `mcp` extra needed) shares one memory dir with the MCP server and integrations middleware.
+- **`sqac inject`** — print the current memory-injection block (bootstrap packet + `[SQAC attention | turn N]`); `--json` for machine use. Reuses `continuity.bootstrap_packet` / `attention.render_block_with_fallback`, so CLI and `mem_bootstrap` never disagree.
+- **`sqac observe [text]`** — record a turn/observation into session memory (stdin if no arg); one-shot runs force a save so the turn survives the process; prints attention when due.
+- **`sqac auto`** — long-running loop: checkpoint on `--interval` (flush session + continuity handoff), optionally tail `--observe-file` (one observation per line, new lines only); `--max-checkpoints N` for one-shot/test runs.
+- **`sqac mcp setup`** — new automation snippet; `opencode-genos` added as an opencode config alias.
+- Docs: new [docs/AUTOMATION.md](docs/AUTOMATION.md) (integration pattern + Windows Task Scheduler / cron setup); ATTENTION/README updated.
+
+### Compatibility
+- Additive; no `.sqac` format or version bump. `sqac inject`/`observe`/`auto` work with a bare `pip install sqac` (no `[mcp]` extra).
+
 ## [1.4.3] — 2026-11-25
 
 ### Open-source readiness (no code changes)

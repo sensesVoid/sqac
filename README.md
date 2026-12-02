@@ -81,6 +81,8 @@ sqac agent bootstrap               # the 4 KB "get to work" packet for a fresh s
 
 → Full details: [docs/AGENT.md](docs/AGENT.md), [docs/MCP.md](docs/MCP.md)
 
+Memory drifts over time — automate it. `sqac inject` prints the current memory block to hydrate any session, `sqac observe` captures a turn, and `sqac auto` runs a background checkpoint loop (schedule it via Task Scheduler/cron). → [docs/AUTOMATION.md](docs/AUTOMATION.md)
+
 ### I need to keep secrets out of my prompts
 
 Regular cartridges are plaintext. Secrets and PII belong in the encrypted vault:
@@ -224,6 +226,8 @@ sqac export facts.sqac --format md  # serialize a cartridge (Markdown/JSON; encr
 sqac diff old.sqac new.sqac         # added/removed/updated/reclassified entries between cartridges
 sqac report "bug title" -d "..."    # file a GitHub issue with diagnostics
 sqac mcp setup --host <cli>         # wire memory into your agent
+sqac inject                          # print memory block (bootstrap + attention) to hydrate any session
+sqac observe "..." / sqac auto       # capture turns / background checkpoint loop (fights drift)
 ```
 
 → Full feature inventory above; MCP tool tables in [docs/MCP.md](docs/MCP.md); HTTP endpoints in [`sqac-server`](sqac/server.py) (FastAPI).

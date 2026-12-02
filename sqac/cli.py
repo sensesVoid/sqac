@@ -160,6 +160,31 @@ def main(argv: list[str] | None = None) -> int:
     p_cp_stats = cp_sub.add_parser("stats", help="show checkpoint cartridge stats")
     p_cp_stats.add_argument("--out-dir", default="~/.sqacm", help="checkpoint directory")
 
+    p_inject = sub.add_parser("inject", help="print the memory-injection block (bootstrap + attention)")
+    p_inject.add_argument("--dir", default=None, help="memory dir (default: ~/.sqacm)")
+    p_inject.add_argument("--project", default=None, help="project key (default: cwd basename)")
+    p_inject.add_argument("--host", default=None, help="host CLI name override")
+    p_inject.add_argument("--model", default=None, help="model id to record as last active")
+    p_inject.add_argument("--json", action="store_true", help="emit JSON instead of text")
+
+    p_observe = sub.add_parser("observe", help="record a turn/observation into session memory")
+    p_observe.add_argument("text", nargs="?", default=None, help="observation (stdin if omitted)")
+    p_observe.add_argument("--dir", default=None, help="memory dir (default: ~/.sqacm)")
+    p_observe.add_argument("--role", default="user", choices=("user", "assistant"))
+    p_observe.add_argument("--project", default=None)
+
+    p_auto = sub.add_parser("auto", help="automation loop: checkpoint on interval, tail an observe file")
+    p_auto.add_argument("--dir", default=None, help="memory dir (default: ~/.sqacm)")
+    p_auto.add_argument("--interval", type=float, default=60.0,
+                        help="checkpoint interval in seconds (default: 60)")
+    p_auto.add_argument("--observe-file", default=None, metavar="FILE",
+                        help="tail this file; one observation per line")
+    p_auto.add_argument("--project", default=None)
+    p_auto.add_argument("--host", default=None)
+    p_auto.add_argument("--quiet", "-q", action="store_true")
+    p_auto.add_argument("--max-checkpoints", type=int, default=None,
+                        help="stop after N checkpoints (default: run forever)")
+
     # Hidden easter egg: sqac lord sensesvoid
     p_lord = sub.add_parser("lord", help=argparse.SUPPRESS)
     p_lord.add_argument("name", nargs="?", default="", help=argparse.SUPPRESS)
@@ -1055,6 +1080,42 @@ def main(argv: list[str] | None = None) -> int:
                         print(f"  {kk}: {vv}")
                 else:
                     print(f"{k}: {v}")
+
+    elif args.cmd == "inject":
+        from .auto import build_state, render_injection
+        import json as _json
+        st = build_state(args.dir)
+        packet = render_injection(st, project=args.project, host=args.host, model=args.model)
+        if args.json:
+            print(_json.dumps(packet, indent=2, default=str))
+        else:
+            print(packet.get("summary", ""))
+            if packet.get("attention"):
+                print()
+                print(packet["attention"], end="")
+        return 0
+
+    elif args.cmd == "observe":
+        from .auto import build_state, do_observe
+        import sys as _sys, json as _json
+        st = build_state(args.dir)
+        text = args.text if args.text is not None else _sys.stdin.read()
+        out = do_observe(st, text, role=args.role, project=args.project, force_save=True)
+        print(_json.dumps(out, indent=2, default=str))
+        return 0
+
+    elif args.cmd == "auto":
+        from .auto import build_state, auto_loop, render_injection
+        st = build_state(args.dir)
+        packet = render_injection(st, project=args.project, host=args.host)
+        print(packet.get("summary", ""))
+        summary = auto_loop(st, interval=args.interval, observe_file=args.observe_file,
+                            project=args.project, host=args.host, quiet=args.quiet,
+                            max_checkpoints=args.max_checkpoints)
+        if args.max_checkpoints is not None:
+            import json as _json
+            print(_json.dumps(summary, indent=2, default=str))
+        return 0
 
     elif args.cmd == "mcp":
         from . import mcp_setup

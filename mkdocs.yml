@@ -22,6 +22,7 @@ nav:
   - MCP: MCP.md
   - Attention: ATTENTION.md
   - Integrations: INTEGRATIONS.md
+  - Automation: AUTOMATION.md
   - DMS: DMS.md
   - Normalize: NORMALIZE.md
   - Use cases: USE_CASES_DEEP.md

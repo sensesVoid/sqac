@@ -9,6 +9,8 @@ Re-injectable compact memory: the `[SQAC attention | turn N]` block.
 | Integrations middleware | `SqacClient.chat.completions.create` → injects into system prompt | plus own turn counter |
 | MCP | `mem_bootstrap`, `memory://context` resource | always current |
 | MCP | `mem_observe` response | when `attention_due(ATTENTION_TURNS)` |
+| CLI | `sqac inject` | bootstrap + attention (see [AUTOMATION.md](AUTOMATION.md)) |
+| CLI | `sqac observe` response | when `attention_due(ATTENTION_TURNS)` |
 | HTTP | `GET /attention` | always returns the current block |
 | HTTP | `/session/observe` response | when due |
 
