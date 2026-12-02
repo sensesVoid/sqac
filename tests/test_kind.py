@@ -11,6 +11,7 @@ the measured contract:
   - unknown kind names resolve to generic (safe-degrade, like ext blocks)
 """
 
+import json
 import os
 import sys
 import tempfile
@@ -227,6 +228,51 @@ class TestV2BackCompat(unittest.TestCase):
             self.assertTrue(back.search("old fact"))
             # payload kind name is readable for human inspection
             self.assertEqual(json.dumps(cart.entries[0].payload["kind"]), '"generic"')
+
+
+class TestMemSearchKindValidation(unittest.TestCase):
+    """Issue #50: ``mem_search`` must not silently return count=0 for an
+    unsupported or unknown kind.
+
+    ``resolve_kind`` still degrades unknown names to generic (pinned by
+    ``test_resolve_kind_accepts_names_and_ints`` above); the rejection lives
+    only at the MCP surface, so the store/CLI contract is unchanged.
+    """
+
+    def setUp(self):
+        self._td = tempfile.TemporaryDirectory()
+        self._old = {k: os.environ.get(k) for k in ("SQAC_MEM_DIR", "SQAC_SEMANTIC")}
+        os.environ["SQAC_MEM_DIR"] = self._td.name
+        os.environ["SQAC_SEMANTIC"] = "0"
+        import sqac_mcp
+        self.mcp = sqac_mcp
+        sqac_mcp._STATE = None
+        self.mcp.mem_write(content="We deploy to ARM64 only", key="deploy-target", kind="fact")
+
+    def tearDown(self):
+        self.mcp._STATE = None
+        for k, v in self._old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        self._td.cleanup()
+
+    def test_agent_kind_is_rejected_with_pointer(self):
+        out = self.mcp.mem_search(query="Mnemos", kind="agent")
+        self.assertTrue(out.startswith("Error:"), out)
+        self.assertIn("agent_search", out)
+
+    def test_unknown_kind_is_rejected_not_silent_empty(self):
+        for bad in ("nonsense", "agents", ""):
+            out = self.mcp.mem_search(query="deploy", kind=bad)
+            self.assertTrue(out.startswith("Error:"), f"kind={bad!r} -> {out}")
+            self.assertIn("valid kinds", out)
+
+    def test_valid_kind_still_searches(self):
+        out = json.loads(self.mcp.mem_search(query="deploy target", kind="fact"))
+        self.assertEqual(out["count"], 1)
+        self.assertEqual(out["hits"][0]["kind"], "fact")
 
 
 if __name__ == "__main__":

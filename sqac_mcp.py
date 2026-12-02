@@ -440,7 +440,7 @@ def _resource_context() -> str:
 def mem_search(
     query: Annotated[str, Field(min_length=1, max_length=2000, description="Search text, e.g. 'how does routing work'")],
     top_k: Annotated[int, Field(ge=1, le=100, description="Maximum results to return (default 3)")] = 3,
-    kind: Annotated[Optional[str], Field(description="Filter by kind: fact, doc, skill, turn, generic")] = None,
+    kind: Annotated[Optional[str], Field(description="Filter by kind: fact, doc, skill, turn, task, generic. 'agent' is NOT searchable here (reference-only) — use agent_search")] = None,
     cartridges: Annotated[Optional[list[str]], Field(description="Limit search to these cartridge names")] = None,
     group_key: Annotated[Optional[str], Field(description="Group-aware dedupe by this key (e.g. 'skill')")] = None,
     recall: Annotated[int, Field(ge=5, le=500, description="Candidate pool per cartridge before grouping (default 40)")] = 40,
@@ -467,6 +467,20 @@ def mem_search(
     """
     try:
         st = _state()
+        if kind is not None:
+            k = str(kind).lower()
+            if k == "agent":
+                raise ValueError(
+                    "kind='agent' is not searchable via mem_search: agent cartridges "
+                    "are reference-only and live outside the memory rack. Use "
+                    "agent_search(query=...) / agent_list() / agent_show(name=...) "
+                    "instead."
+                )
+            if k not in KIND_NAMES.values():
+                raise ValueError(
+                    f"unknown kind {kind!r}; valid kinds: "
+                    f"{', '.join(sorted(KIND_NAMES.values()))}"
+                )
         if group_key:
             hits = st.rack.search_grouped(
                 query, top_k=top_k, group_key=group_key,
