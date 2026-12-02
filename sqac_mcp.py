@@ -167,9 +167,8 @@ def _err(exc: Exception) -> str:
     return f"Error: {type(exc).__name__}: {exc}"
 
 
-def _hit_json(h) -> dict[str, Any]:
+def _hit_json(h, compact: bool = False) -> dict[str, Any]:
     d = {
-        "content": h.content,
         "confidence": h.confidence,
         "source": h.source,
         "mode": h.mode,
@@ -179,6 +178,12 @@ def _hit_json(h) -> dict[str, Any]:
     }
     if h.mem_id:
         d["mem_id"] = h.mem_id
+    if compact:
+        # metadata + id + a short snippet — enough to decide what to mem_get
+        c = h.content or ""
+        d["snippet"] = c[:120] + ("…" if len(c) > 120 else "")
+    else:
+        d["content"] = h.content
     return d
 
 
@@ -439,6 +444,7 @@ def mem_search(
     cartridges: Annotated[Optional[list[str]], Field(description="Limit search to these cartridge names")] = None,
     group_key: Annotated[Optional[str], Field(description="Group-aware dedupe by this key (e.g. 'skill')")] = None,
     recall: Annotated[int, Field(ge=5, le=500, description="Candidate pool per cartridge before grouping (default 40)")] = 40,
+    compact: Annotated[bool, Field(description="Return metadata + mem_id + a short snippet instead of full content (default true)")] = True,
 ) -> str:
     """Search the long-term rack for memories matching a query.
 
@@ -448,9 +454,12 @@ def mem_search(
     their own hits, so grouping never hides a match). Does NOT modify memory.
 
     Returns:
-        JSON: {"query", "count", "hits"} with per-hit content, confidence,
-        source, mode, cartridge, latency_ms, kind. Empty hits when nothing
-        clears the confidence floor.
+        JSON: {"query", "count", "hits"} with per-hit confidence, source,
+        mode, cartridge, latency_ms, kind, mem_id. By default (``compact``)
+        each hit carries a short ``snippet`` instead of the full ``content``
+        — fetch the full entry with ``mem_get(mem_id)``. Pass
+        ``compact=false`` for full bodies. Empty hits when nothing clears the
+        confidence floor.
 
     Examples:
         - Use when: "what do I know about <topic>" -> query=...
@@ -465,7 +474,8 @@ def mem_search(
             )
         else:
             hits = st.rack.search(query, top_k=top_k, kind=kind, cartridges=cartridges)
-        return _ok({"query": query, "count": len(hits), "hits": [_hit_json(h) for h in hits]})
+        return _ok({"query": query, "count": len(hits),
+                    "hits": [_hit_json(h, compact=compact) for h in hits]})
     except Exception as e:
         return _err(e)
 
@@ -486,18 +496,29 @@ def mem_get(
 ) -> str:
     """Fetch a single memory entry by its canonical mem_id (O(1) lookup).
 
+    Accepts either a ``mem_id`` or a stable ``key`` (the key is resolved as a
+    fallback, so you can fetch what you just wrote without a re-search).
+
     Returns:
-        JSON: {"found", "mem_id", "content", "kind", "source", "cartridge", "meta"} or {"found": false, "mem_id"}.
+        JSON: {"found", "mem_id", "content", "kind", "source", "cartridge",
+        "meta", "resolved_by"} or {"found": false, "mem_id"}.
     """
     try:
         st = _state()
         res = st.rack.get_by_mem_id(mem_id)
+        resolved_by = "mem_id"
+        if res is None:
+            # accept a stable key as a fallback (key -> entry)
+            res = st.rack.get_by_key(mem_id)
+            resolved_by = "key"
         if res is None:
             return _ok({"found": False, "mem_id": mem_id})
         name, e = res
-        return _ok({"found": True, "mem_id": mem_id, "content": e.get("content", ""),
+        actual = (e.get("meta") or {}).get("mem_id", "") or mem_id
+        return _ok({"found": True, "mem_id": actual, "content": e.get("content", ""),
                     "kind": KIND_NAMES.get(e.get("kind", 0), "generic"),
-                    "source": e.get("source", ""), "cartridge": name, "meta": dict(e.get("meta") or {})})
+                    "source": e.get("source", ""), "cartridge": name,
+                    "meta": dict(e.get("meta") or {}), "resolved_by": resolved_by})
     except Exception as e:
         return _err(e)
 
@@ -723,7 +744,8 @@ def mem_write(
     restarts. Writing the same key again replaces the old content.
 
     Returns:
-        JSON: {"written", "cartridge", "kind", "entries"}.
+        JSON: {"written", "mem_id", "cartridge", "kind", "entries"}. Keep the
+        returned ``mem_id`` — it is the canonical id for ``mem_get`` (O(1)).
     """
     try:
         st = _state()
@@ -744,7 +766,8 @@ def mem_write(
         return _ok(
             {
                 "written": True,
-                "cartridge": cartridge,
+                "mem_id": st.rack.last_written_mem_id,
+                "cartridge": written,
                 "kind": kind,
                 "entries": sum(st.rack.stats()[n]["entries"] for n in st.rack.names()),
             }

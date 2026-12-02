@@ -21,13 +21,15 @@ facts as you learn them.
 ## 2. Narrow search
 
 `mem_search` / `sqac search "specific topic"`. Search the *specific* thing you
-need — never dump a whole cartridge into context. Use `mem_recall_detailed` when
-you want scores/tiers.
+need — never dump a whole cartridge into context. Results are **compact by
+default** (confidence + `mem_id` + a short `snippet`); pass `compact=false` only
+when you truly want full bodies. Use `mem_recall_detailed` for scores/tiers.
 
 ## 3. Exact fetch by mem_id
 
-Every hit carries a `mem_id`. Fetch the full entry with `mem_get(mem_id)` (MCP)
-or `sqac get <mem_id>` (CLI) — O(1). **Never re-search for something you just
+Every hit carries a `mem_id` (and a `snippet`). Fetch the full entry with
+`mem_get(mem_id)` (MCP) or `sqac get <mem_id>` (CLI) — O(1). `mem_get` also
+accepts the stable `key` as a fallback. **Never re-search for something you just
 found.** Keep the mem_id.
 
 ## 4. Deliberate writes

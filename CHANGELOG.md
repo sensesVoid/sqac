@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.5.1] — 2026-12-02
+
+### Fixed (agent-review P0 + frictions)
+- **`mem_write` now returns the canonical `mem_id`** (`sqac_mcp.py`): the response is `{"written", "mem_id", "cartridge", "kind", "entries"}`. The store/rack expose the last-written id (`SqacStore.last_mem_id`, `CartridgeRack.last_written_mem_id`). Fixes the docs/impl disagreement where the guide said "the response gives you the mem_id" but it didn't — no more re-searching to recover an id you just wrote.
+- **`mem_get` accepts a stable `key` as a fallback** (`sqac_mcp.py`, `SqacStore.get_by_key`, `CartridgeRack.get_by_key`): fetch by `mem_id` (O(1)) or by key; the response reports `resolved_by` and the canonical `mem_id`.
+- **`mem_search` is compact by default** (`sqac_mcp.py`): each hit is metadata + `mem_id` + a short `snippet` instead of the full body (pass `compact=false` for full content) — no more expensive cartridge dumps.
+- **Attention block no longer prints a blank `(mem_id )`** (`sqac/attention.py`): the `(mem_id …)` suffix is omitted for derived (id-less) goals.
+
+### Docs
+- `SQAC.md` and `skills/sqac-memory` updated for compact search + key-fallback `mem_get`.
+
 ## [1.5.0] — 2026-12-02
 
 ### Automation hooks (memory injection & capture)
