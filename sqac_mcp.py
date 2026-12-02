@@ -76,33 +76,6 @@ mcp = MCPServer(
     version=__version__,
 )
 
-# ── OpenCode compatibility: advertise handshake protocol revisions ───────────
-# mcp >=2.2 answers `server/discover` with MODERN-only supportedVersions
-# (["2026-07-28"]). OpenCode's `auto` probe races on that reply and then
-# refuses to fall back to the `initialize` handshake, so the connection fails
-# ("connection is serving the 2026-07-28 protocol; the initialize handshake is
-# not accepted"). Report the handshake revisions instead so OpenCode uses the
-# classic `initialize` flow. Feature-detected + best-effort: a no-op on mcp
-# versions that predate `server/discover` (<=2.1), so newer mcp keeps working.
-try:
-    from mcp.types import DiscoverResult, RequestParams
-    from mcp_types.version import HANDSHAKE_PROTOCOL_VERSIONS
-
-    async def _sqac_discover(ctx, params):
-        return DiscoverResult(
-            supported_versions=list(HANDSHAKE_PROTOCOL_VERSIONS),
-            capabilities=mcp._lowlevel_server.get_capabilities(
-                protocol_version=ctx.protocol_version
-            ),
-            instructions=mcp.instructions,
-        )
-
-    mcp._lowlevel_server.add_request_handler(
-        "server/discover", RequestParams, _sqac_discover
-    )
-except Exception:
-    pass
-
 # Register graph tools (code intelligence)
 register_graph_tools(mcp)
 
