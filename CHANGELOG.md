@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.5.2] — 2026-12-02
+
+### Fixed (#45)
+- **`mem_bootstrap` host detection / persistence** (`sqac/continuity.py`): `detect_host()` returns the truthy string `"unknown"` on a miss, and `ContinuityStore.touch()` persisted it over a known host — so a `host=` override was clobbered on the next no-override call while `model=` (skipped when `None`) survived. `touch()` now ignores falsey placeholders (`"unknown"`/`""`/`"0"`/…), so `host=` persists exactly like `model=`. Also: a generic `SQAC_HOST` env override (most reliable signal on service hosts) and `opencode-genos` env/ancestry markers.
+
 ## [1.5.1] — 2026-12-02
 
 ### Fixed (agent-review P0 + frictions)
