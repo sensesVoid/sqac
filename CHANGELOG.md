@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.5.5] — 2026-12-03
+
+### Fixed (#50)
+- **`mem_search` validates `kind` instead of silently returning empty** (`sqac_mcp.py`): `kind` was passed straight through to the rack, and `resolve_kind()` degrades unknown names to `generic`, so `kind=agent`, `kind=agents`, and `kind=nonsense` all silently filtered to kind-0 and returned `{"count": 0, "hits": []}` — indistinguishable from a real miss. `mem_search` now rejects `kind=agent` with a pointer to `agent_search`/`agent_list`/`agent_show` (agent cartridges are reference-only, outside the memory rack) and rejects unknown kinds with the valid set. Scoped to the `mem_search` MCP surface; `resolve_kind`'s safe-degrade contract (store/CLI/HTTP) is unchanged. Added the missing `task` kind to the `kind` description.
+
 ## [1.5.4] — 2026-12-03
 
 ### Fixed (OpenCode MCP protocol negotiation)
