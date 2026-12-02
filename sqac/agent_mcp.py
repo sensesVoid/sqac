@@ -9,14 +9,13 @@ from mcp.server.mcpserver import MCPServer
 
 
 def _agent_dir() -> Path:
-    return Path.home() / ".sqacm" / "agents"
+    import sqac.agent as am
+    return am._agent_dir()
 
 
 def _active_agent_name() -> Optional[str]:
-    p = Path.home() / ".sqacm" / "agent_active"
-    if p.exists():
-        return p.read_text(encoding="utf-8").strip()
-    return None
+    import sqac.agent as am
+    return am.get_active_agent()
 
 
 def _load_agent(name: Optional[str] = None):

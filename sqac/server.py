@@ -91,7 +91,11 @@ _AGENT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 
 
 def _agent_dir() -> Path:
-    # resolved lazily so tests can point the agent dir elsewhere
+    # resolved lazily so tests can point the agent dir elsewhere; prefer
+    # agent._agent_dir() so SQAC_MEM_DIR (--dir) is honored on the same store
+    fn = getattr(_agent_mod, "_agent_dir", None)
+    if callable(fn):
+        return fn()
     return Path(getattr(_agent_mod, "AGENT_DIR", Path.home() / ".sqacm" / "agents"))
 
 

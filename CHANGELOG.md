@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.5.3] — 2026-12-03
+
+### Fixed (#47)
+- **`sqac_mcp --dir` now propagates to the agent tools** (`sqac/agent.py`, `sqac/agent_mcp.py`, `sqac/server.py`): `agent_list`/`agent_show`/`agent_bootstrap`/`agent_search` read a static `AGENT_DIR` (and `agent_mcp` had a second hardcoded copy), so they could not see agent cartridges under `<dir>/agents` on the same store the memory tools use. The agents dir and active-agent pointer now resolve from `SQAC_MEM_DIR` (set by `--dir`) via `agent._agent_dir()` / `agent._active_agent_path()`, with `agent_mcp` and the HTTP server delegating to them — one source of truth. `mem_search kind=agent` remains by design (agent cartridges are reference-only; use `agent_search`).
+
 ## [1.5.2] — 2026-12-02
 
 ### Fixed (#45)
